@@ -153,13 +153,9 @@ enum CardCrop {
             let k = (y * w + x) * 4
             return Int(img.px[k]) + Int(img.px[k + 1]) + Int(img.px[k + 2]) > 45
         }
-        // en række tilhører kortet, når kanterne tæt ved siderne er lyse
-        func row(_ y: Int) -> Bool {
-            let xs = stride(from: w * 7 / 100, through: w * 93 / 100, by: max(1, w / 60))
-            var n = 0, hit = 0
-            for x in xs { n += 1; if lit(x, y) { hit += 1 } }
-            return hit * 100 >= n * 92
-        }
+        // en række tilhører kortet, når begge kanter er lyse (teksten på kortet kan være sort)
+        let edges = [65, 72, 80, 925, 932, 938].map { w * $0 / 1000 }
+        func row(_ y: Int) -> Bool { edges.allSatisfy { lit($0, y) } }
         var y = h * 10 / 100
         while y < h * 60 / 100 {
             guard row(y) else { y += 1; continue }
@@ -173,7 +169,11 @@ enum CardCrop {
             while b < w - 1, lit(b + 1, mid) { b += 1 }
             let ww = b - a + 1
             let ratio = Double(ww) / Double(hh)
-            if ww > w * 80 / 100, ratio > 1.45, ratio < 1.75 { return Rect(x: a, y: y, w: ww, h: hh) }
+            if ww > w * 80 / 100, ratio > 1.45, ratio < 1.75 {
+                // de afrundede hjørner skjuler de yderste rækker: brug kortets faste mål om midten
+                let full = Int((Double(ww) * 221 / 353).rounded())
+                return Rect(x: a, y: max(0, y - (full - hh) / 2), w: ww, h: full)
+            }
             y = e + 1
         }
         return nil

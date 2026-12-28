@@ -82,6 +82,7 @@ func fill(_ x0: Int, _ y0: Int, _ w: Int, _ h: Int, _ v: UInt8) {
 fill(20, 60, 100, 40, 255)
 check(CardCrop.find(img) == nil, "intet kort")
 fill(20, 125, 353, 221, 210)
+fill(42, 145, 280, 30, 0)   // sort tekst på kortet
 check(CardCrop.find(img) == CardCrop.Rect(x: 20, y: 125, w: 353, h: 221), "kortet \(String(describing: CardCrop.find(img)))")
 
 print(failed == 0 ? "Alt OK" : "\(failed) fejl")
