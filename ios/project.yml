@@ -1,0 +1,69 @@
+# XcodeGen-projekt (der committes ingen .xcodeproj): `xcodegen` i ios/ laver WalletPlus.xcodeproj.
+name: WalletPlus
+options:
+  bundleIdPrefix: dk.thyxo
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  WalletPlus:
+    type: application
+    platform: iOS
+    sources:
+      - path: WalletPlus
+    info:
+      path: WalletPlus/Info.plist
+      properties:
+        CFBundleDisplayName: Wallet
+        CFBundleName: Wallet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: da
+        CFBundleLocalizations: [da]
+        LSRequiresIPhoneOS: true
+        NSFaceIDUsageDescription: Wallet bruger Face ID til at vise dine kort til Autoudfyld.
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dk.thyxo.walletplus
+        PRODUCT_NAME: WalletPlus
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_PREVIEWS: NO
+        SWIFT_STRICT_CONCURRENCY: minimal
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Manual
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: WalletPlus
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dk.thyxo.walletplus.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  WalletPlus:
+    build:
+      targets:
+        WalletPlus: all
+    archive:
+      config: Release
+  Skaerme:
+    build:
+      targets:
+        WalletPlus: all
+        UITests: [test]
+    test:
+      targets: [UITests]

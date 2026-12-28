@@ -1,0 +1,26 @@
+{
+  "name": "WalletPlus",
+  "identifier": "dk.thyxo.walletplus.source",
+  "subtitle": "Falsk Wallet, hvor billetten til tilskuerens by allerede ligger",
+  "iconURL": "https://raw.githubusercontent.com/Thyxo/WalletPlus/main/icons/icon-512.png",
+  "website": "https://github.com/Thyxo/WalletPlus",
+  "apps": [
+    {
+      "name": "Wallet",
+      "bundleIdentifier": "dk.thyxo.walletplus",
+      "developerName": "Thyxo",
+      "subtitle": "WalletPlus",
+      "localizedDescription": "Ligner iPhonens Wallet. Et boardingkort til den by og dato, tilskueren nævner, ligger der allerede. Vælges hemmeligt via falsk hjemmeskærm, søgefeltet eller relæet.",
+      "iconURL": "https://raw.githubusercontent.com/Thyxo/WalletPlus/main/icons/icon-512.png",
+      "tintColor": "0A84FF",
+      "category": "utilities",
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSFaceIDUsageDescription": "Wallet bruger Face ID til at vise dine kort til Autoudfyld."
+        }
+      },
+      "versions": []
+    }
+  ]
+}
