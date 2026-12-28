@@ -12,12 +12,17 @@ Med en dato, der er **overstået** (fx en fødselsdag), ligger billetten i stede
 
 | Metode | Sådan |
 |---|---|
+| **Usynlige taster** | Den sorte flade under kortet er en talblok. 14. juli = tryk `1 4 0 7` |
 | **Falsk hjemmeskærm** | Dine swipes er datoen (3 sideskift) eller en by fra din liste (2). Tryk på Wallet, og appen åbner ud af ikonet |
 | **Søgefeltet** | Skriv `rom 14/7 12a` i "Søg i Wallet", og luk med krydset |
 | **Relæet** | Tilskueren søger på byen i Fake Google eller skriver den med SecretKeys (rum `keys`) |
 | **Billet-arket** | Hold 0,6 sek. på titlen "Wallet" |
 
 Metoderne lægges sammen: byen fra relæet og datoen fra hjemmeskærmen giver én billet.
+
+### Usynlige taster
+
+Fladen under kortet er delt som telefonens tastatur: 1-9, 0 i midten nederst, og nederst til venstre sletter. Let prik pr. ciffer, tydelig vibration, når datoen er færdig, to hårde ved en forkert dato. I opsætningen kan tasterne vælge dato (4 tryk), by fra listen (2) eller begge (6: byens nummer først), og der er en øveskærm. Tasterne virker kun, når der ikke ligger en billet: nulstil først.
 
 ### Swipes på hjemmeskærmen
 
@@ -35,6 +40,10 @@ Det er feltet, hvor swipet **starter**, der tæller. Brug de 4 nederste rækker,
 - **By nr. 7:** start på 10 (= 0), så på 7.
 - **Kolonne 1 er neutral:** swipe derfra, når du bare vil bladre.
 - 3 tryk på et tomt sted = billet-arket.
+
+## Billet-editoren
+
+Hold på "Wallet" → **Ret billetten**. Tryk på det, du vil rette: logo, felter, symbol, billede eller kode. Tryk på baggrunden for farver og på det orange plus for et nyt felt. Fletteord som `{by}`, `{dato}` og `{sæde}` følger tilskuerens valg. **Billetter** har dine egne og skabeloner: fly, fly med stribekode, tog og koncert.
 
 ## Før første show
 
