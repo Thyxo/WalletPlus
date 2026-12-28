@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26-intel   # arm-maskinerne har lang kø
     timeout-minutes: 30
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -34,16 +34,15 @@ jobs:
           swiftc -O -swift-version 5 -o /tmp/quicktest ios/WalletPlus/Model/*.swift ios/Tests/main.swift
           /tmp/quicktest
 
-      - name: Cache Homebrew
-        uses: actions/cache@v4
-        with:
-          path: ~/Library/Caches/Homebrew
-          key: brew-xcodegen-${{ runner.os }}
-
       - name: XcodeGen
         run: |
-          brew install xcodegen
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip \
+            && unzip -q /tmp/xcodegen.zip -d /tmp && /tmp/xcodegen/bin/xcodegen --version \
+            && echo "/tmp/xcodegen/bin" >> "$GITHUB_PATH" && export PATH="/tmp/xcodegen/bin:$PATH" \
+            || brew install xcodegen
           cd ios && xcodegen generate
+
+      # Xcode 26 har Metal-oversætteren som et ekstra stykke (Glass/ClockGlass.metal)
 
       - name: Version
         id: v
