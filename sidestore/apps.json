@@ -20,7 +20,21 @@
           "NSFaceIDUsageDescription": "Wallet bruger Face ID til at vise dine kort til Autoudfyld."
         }
       },
-      "versions": []
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-28T18:35:18Z",
+          "localizedDescription": "Build 1",
+          "downloadURL": "https://github.com/Thyxo/WalletPlus/releases/download/v1.0.0-1/WalletPlus.ipa",
+          "size": 485201,
+          "minOSVersion": "26.0"
+        }
+      ],
+      "version": "1.0.0",
+      "versionDate": "2026-12-28T18:35:18Z",
+      "downloadURL": "https://github.com/Thyxo/WalletPlus/releases/download/v1.0.0-1/WalletPlus.ipa",
+      "size": 485201
     }
   ]
 }
