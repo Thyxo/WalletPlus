@@ -16,7 +16,9 @@ struct Settings: Codable, Equatable {
     var defaultCity = "Barcelona"
     var defaultDays = 45
     var boughtDays = 55
-    var homeInput = "date"              // "date" | "city"
+    var homeInput = "date"              // "date" | "city" | "off"
+    var padInput = "date"               // usynlige taster på forsiden: "date" | "city" | "both" | "off"
+    var padShow = "now"                 // hvornår billetten kommer: "now" | "down" (når skærmen har vendt nedad)
     var cityList = "Paris\nRom\nLondon\nNew York\nBarcelona\nLissabon\nBerlin\nAthen\nTokyo\nReykjavik"
     var searchInput = true
     var homeOnStart = false
@@ -26,6 +28,8 @@ struct Settings: Codable, Equatable {
     var listenGoogle = true
     var listenLock = false
     // billetten
+    var designs: [PassDesign] = []      // tom = standardbilletten
+    var designID = ""
     var homeCity = "København"
     var airline = "Nordfly"
     var airlineCode = "NF"
@@ -62,6 +66,22 @@ struct Settings: Codable, Equatable {
         guard let merged = try? JSONSerialization.data(withJSONObject: dict),
               let s = try? dec.decode(Settings.self, from: merged) else { return Settings() }
         return s
+    }
+
+    /// Den valgte billet. Er der ingen gemt, er det flybilletten i de gamle farver.
+    var design: PassDesign {
+        if let d = designs.first(where: { $0.id == designID }) ?? designs.first { return d }
+        var d = PassDesign()
+        d.id = "standard"
+        d.logo = airline
+        d.bg = color
+        return d
+    }
+
+    /// Gem en redigeret billet og brug den
+    mutating func keep(_ d: PassDesign) {
+        if let i = designs.firstIndex(where: { $0.id == d.id }) { designs[i] = d } else { designs.append(d) }
+        designID = d.id
     }
 
     var cities: [String] {

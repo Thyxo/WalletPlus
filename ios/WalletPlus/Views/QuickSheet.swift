@@ -7,6 +7,7 @@ struct QuickSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @FocusState private var focus: Bool
+    @State private var editing: PassDesign?
 
     var body: some View {
         NavigationStack {
@@ -16,7 +17,7 @@ struct QuickSheet: View {
                         .focused($focus).font(.system(size: 22)).autocorrectionDisabled().submitLabel(.done).onSubmit(done)
                         .accessibilityIdentifier("billet")
                     if let p = Tickets.trick(merged, app.s, today: app.today) {
-                        LabeledContent(p.right.label.capitalized, value: "\(p.day.text) · sæde \(p.aux.last?.value ?? "")")
+                        LabeledContent(p.city, value: "\(p.day.text) · sæde \(p.seat)")
                         LabeledContent("Ligger", value: p.day < app.today ? "Under Udløbet" : "På forsiden")
                     } else {
                         Text("Ingen billet").foregroundStyle(.secondary)
@@ -29,12 +30,17 @@ struct QuickSheet: View {
                     }
                     Button("Nulstil", systemImage: "arrow.counterclockwise", role: .destructive) { text = ""; app.reset() }
                 }
+                Section {
+                    Button("Ret billetten", systemImage: "paintbrush") { focus = false; editing = app.s.design }
+                    NavigationLink { TicketGallery() } label: { Label("Billetter", systemImage: "rectangle.stack") }
+                }
                 Section { NavigationLink { SetupView() } label: { Label("Opsætning", systemImage: "gearshape") } }
             }
             .navigationTitle("Billet")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Klar", systemImage: "checkmark", action: done) } }
         }
+        .fullScreenCover(item: $editing) { TicketEditor(design: $0) }
         .onAppear { focus = true }
         .onDisappear { app.connectIfNeeded() }
     }
@@ -75,12 +81,29 @@ struct SetupView: View {
             }
 
             Section {
+                Picker("Tasterne vælger", selection: $app.s.padInput) {
+                    Text("Dato (4 tryk)").tag("date")
+                    Text("By fra listen (2 tryk)").tag("city")
+                    Text("By og dato (6 tryk)").tag("both")
+                    Text("Fra").tag("off")
+                }
+                Picker("Billetten kommer", selection: $app.s.padShow) {
+                    Text("Med det samme").tag("now")
+                    Text("Når skærmen har vendt nedad").tag("down")
+                }
+                NavigationLink("Øv tasterne") { PadPractice() }
+            } header: { Text("Usynlige taster") } footer: {
+                Text("Den sorte flade under kortet er en talblok. 14. juli = 1 4 0 7. Nederst til venstre sletter.")
+            }
+
+            Section {
                 NavigationLink { HomeSetupView() } label: {
                     LabeledContent("Falsk hjemmeskærm", value: app.home.ready ? "Sat op" : "Ikke sat op")
                 }
                 Picker("Swipes vælger", selection: $app.s.homeInput) {
                     Text("Dato").tag("date")
                     Text("By fra listen").tag("city")
+                    Text("Intet").tag("off")
                 }
                 NavigationLink("Bylisten (\(app.s.cities.count))") { CityList() }
                 Toggle("Start i hjemmeskærmen", isOn: $app.s.homeOnStart).disabled(!app.home.ready)
@@ -99,11 +122,10 @@ struct SetupView: View {
             } header: { Text("Relæ") } footer: { Text("Tilskueren søger på en by i Fake Google eller med SecretKeys, og billetten er til den by.") }
 
             Section("Billetten") {
-                DraftField("Passager", $app.s.passenger)
-                DraftField("Flyselskab", $app.s.airline)
-                DraftField("Flykode", $app.s.airlineCode)
+                NavigationLink { TicketGallery() } label: { LabeledContent("Udseende", value: app.s.design.name) }
+                DraftField("Navn", $app.s.passenger)
                 DraftField("Rejser fra", $app.s.homeCity)
-                ColorPicker("Farve", selection: Binding(get: { Color(hex: app.s.color) }, set: { app.s.color = $0.hex }), supportsOpacity: false)
+                DraftField("Bogstaver i rutenummer", $app.s.airlineCode)
             }
 
             Section {
@@ -119,6 +141,8 @@ struct SetupView: View {
             }
 
             Section {
+                DraftField("Fly", $app.s.airline)
+                ColorPicker("Farve på fly", selection: Binding(get: { Color(hex: app.s.color) }, set: { app.s.color = $0.hex }), supportsOpacity: false)
                 DraftField("Bus", $app.s.busName)
                 DraftField("Færge", $app.s.ferryName)
                 DraftField("Begivenhed", $app.s.eventName)

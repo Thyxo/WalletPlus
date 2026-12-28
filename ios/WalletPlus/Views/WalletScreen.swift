@@ -38,6 +38,12 @@ struct WalletScreen: View {
                     .padding(.bottom, app.opened == .none && app.frontPass != nil ? 40 : 20)
                 }
                 .scrollIndicators(app.opened == .card ? .automatic : .hidden)
+                // hemmeligt: usynlige taster på den sorte flade under kortet
+                .simultaneousGesture(SpatialTapGesture().onEnded { t in
+                    guard app.padOn else { return }
+                    let top = Self.padTop(w)
+                    if let k = SecretPad.key(t.location.x / w, (t.location.y - top) / (g.size.height - top)) { app.pressPad(k) }
+                })
             }
             .background(Color.black.ignoresSafeArea())
             .navigationTitle(app.opened == .none ? "Wallet" : "")
@@ -53,6 +59,9 @@ struct WalletScreen: View {
             }
         }
     }
+
+    /// Den sorte flade begynder lige under kortet
+    static func padTop(_ w: CGFloat) -> CGFloat { 12 + (w - 40) * CardFace.ratio + 10 }
 
     private func open(_ o: Opened) {
         guard app.opened == .none else { return }

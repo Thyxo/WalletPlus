@@ -37,6 +37,12 @@ struct Day: Codable, Hashable, Comparable {
         return Day(base.addingTimeInterval(Double(days) * 86400), zone: Day.utc.timeZone)
     }
 
+    /// 0 = mandag (1. januar 1970 var en torsdag)
+    var weekday: Int {
+        let n = Int((Day.utc.date(from: DateComponents(year: y, month: m, day: d))!.timeIntervalSince1970 / 86400).rounded(.down))
+        return ((n + 3) % 7 + 7) % 7
+    }
+
     static let months = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august",
                          "september", "oktober", "november", "december"]
     static let short = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."]

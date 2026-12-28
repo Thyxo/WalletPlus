@@ -1,7 +1,7 @@
 // Et kort i Wallet (færge, bus, fly, begivenhed), billetten fra tricket og de almindelige udløbne kort.
 import Foundation
 
-struct Field: Equatable { var label: String, value: String }
+struct Field: Codable, Equatable { var label: String, value: String }
 
 struct Pass: Equatable, Identifiable {
     enum Kind { case ferry, bus, plane, event }
@@ -19,6 +19,16 @@ struct Pass: Equatable, Identifiable {
     var day: Day
     var info: [Field]
     var note: String
+    // kun billetten fra tricket (resten bruger det faste udseende til deres slags)
+    var header2: Field? = nil           // til venstre for det første
+    var logoIcon: String? = nil
+    var logoImage = ""
+    var symbol: String? = nil
+    var thumb = ""
+    var code = PassDesign.CodeStyle.qr
+    var caption = ""
+    var city = ""
+    var seat = ""
 }
 
 /// Deterministisk tilfældighed: samme by og dato giver altid samme billet
@@ -42,9 +52,12 @@ enum Tickets {
         return String(format: "%02d.%02d", m / 60, m % 60)
     }
 
-    /// Billetten fra tricket. nil, hvis intet er valgt.
-    static func trick(_ d: Draft, _ s: Settings, today: Day) -> Pass? {
+    static let weekdays = ["mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"]
+
+    /// Billetten fra tricket. nil, hvis intet er valgt. `design` er kun sat, mens der redigeres.
+    static func trick(_ d: Draft, _ s: Settings, design: PassDesign? = nil, today: Day) -> Pass? {
         guard !d.isEmpty else { return nil }
+        let look = design ?? s.design
         let day = d.date.flatMap { $0.resolve(today: today, past: s.past) } ?? today.adding(s.past ? -s.defaultDays : s.defaultDays)
         let to = City.named(d.city ?? s.defaultCity), from = City.named(s.homeCity)
         var r = Seeded("\(to.code)|\(day.text)|\(s.airlineCode)")
@@ -56,21 +69,32 @@ enum Tickets {
         let booking = String((0..<6).map { _ in letters[r.next(letters.count)] })
         // købt: før i dag, og før rejsen
         let bought = min(day, today).adding(-s.boughtDays)
-        let qr = ["BOARDINGKORT", "\(from.name) (\(from.code)) - \(to.name) (\(to.code))", day.long, "Sæde \(seat)",
-                  "Passager: \(s.passenger)", "Købt \(bought.long)"].joined(separator: "\n")
-        return Pass(id: "trick", kind: .plane, title: "\(s.airline) Boardingkort", place: "Boardingkort, \(from.name)",
-                    logo: s.airline, bg: s.color, fg: "#FFFFFF", label: "#A9C4EC",
-                    header: Field(label: "DATO", value: day.text),
-                    left: Field(label: from.name.uppercased(), value: from.code),
-                    right: Field(label: to.name.uppercased(), value: to.code),
-                    aux: [Field(label: "FLY", value: flight), Field(label: "GATE", value: gate),
-                          Field(label: "AFGANG", value: clock(dep)), Field(label: "SÆDE", value: seat)],
-                    secondary: [Field(label: "PASSAGER", value: s.passenger), Field(label: "KLASSE", value: "Economy")],
-                    qr: qr, day: day,
-                    info: [Field(label: "Bookingnummer", value: booking), Field(label: "Købt", value: bought.long),
-                           Field(label: "Rejse", value: "\(from.name) – \(to.name)"),
-                           Field(label: "Ankomst", value: clock(dep + to.minutes + to.zone * 60)), Field(label: "Bagage", value: "1 × 8 kg håndbagage")],
-                    note: "Tak, fordi du rejser med os.\n- Vær ved gaten senest 20 minutter før afgang.\n\n- Husk gyldigt pas eller andet billed-ID.")
+        let arrive = clock(dep + to.minutes + to.zone * 60)
+        let v = ["by": to.name, "kode": to.code, "dato": day.text, "langdato": day.long, "dag": weekdays[day.weekday], "sæde": seat,
+                 "række": String(seat.prefix { $0.isNumber }), "navn": s.passenger, "fra": from.name, "frakode": from.code, "fly": flight, "gate": gate,
+                 "boarding": clock(dep - 40), "afgang": clock(dep), "ankomst": arrive, "booking": booking, "købt": bought.long, "selskab": look.logo]
+        func t(_ x: String) -> String { PassDesign.fill(x, v) }
+        func f(_ x: Field) -> Field { Field(label: t(x.label), value: t(x.value)) }
+        var info = [Field(label: "Bookingnummer", value: booking), Field(label: "Købt", value: bought.long)]
+        if !look.event {
+            info += [Field(label: "Rejse", value: "\(from.name) – \(to.name)"), Field(label: "Ankomst", value: arrive)]
+            if look.symbol == "airplane" { info.append(Field(label: "Bagage", value: "1 × 8 kg håndbagage")) }
+        }
+        var p = Pass(id: "trick", kind: look.event ? .event : .plane, title: t(look.title), place: t(look.place),
+                     logo: t(look.logo), bg: look.bg, fg: look.fg, label: look.label,
+                     header: look.header.last.map(f) ?? Field(label: "", value: ""),
+                     left: f(look.left), right: f(look.right), aux: look.aux.map(f), secondary: look.secondary.map(f),
+                     qr: t(look.codeText), day: day, info: info, note: t(look.note))
+        p.header2 = look.header.count > 1 ? f(look.header[0]) : nil
+        p.logoIcon = look.logoIcon
+        p.logoImage = look.logoImage
+        p.symbol = look.symbol
+        p.thumb = look.thumb
+        p.code = look.code
+        p.caption = t(look.caption)
+        p.city = to.name
+        p.seat = seat
+        return p
     }
 
     /// 24 almindelige udløbne kort. `anchor` = dagen appen blev åbnet første gang.

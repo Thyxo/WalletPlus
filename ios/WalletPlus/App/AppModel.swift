@@ -2,6 +2,7 @@
 //
 // Grundregel: intet må skifte, mens det ses. Et nyt valg venter i `draft`, til forsiden er dækket (et ark, søgning,
 // den falske hjemmeskærm) eller appen er i baggrunden. Først da kaldes `commit()`.
+import CoreMotion
 import SwiftUI
 import UIKit
 
@@ -32,6 +33,8 @@ final class AppModel {
     var lastInput = ""
 
     let home = FakeHome()
+    @ObservationIgnored private var pad = SecretPad()
+    @ObservationIgnored private let motion = CMMotionManager()
     @ObservationIgnored private var relay: RelayClient?
     @ObservationIgnored private var seen: [String: Double]
     @ObservationIgnored private var armedAt: Double
@@ -115,6 +118,8 @@ final class AppModel {
         keepDraft()
         armedAt = Self.now
         store.set(armedAt, forKey: "walletplus.armedAt")
+        pad = SecretPad()
+        motion.stopDeviceMotionUpdates()
         removed = []
         opened = .none
         lastInput = ""
@@ -150,6 +155,64 @@ final class AppModel {
         searching = false
     }
 
+    // MARK: Usynlige taster på forsiden
+
+    /// Tasterne findes kun, når der ikke ligger en billet på den sorte flade
+    var padOn: Bool { SecretPad.length(s.padInput) > 0 && opened == .none && frontPass == nil && sheet == nil && !searching && !home.performing }
+
+    func pressPad(_ key: Int) {
+        let r = pad.press(key, mode: s.padInput, cities: s.cities, at: Date().timeIntervalSince1970)
+        padFeel(r)
+        guard case .done(let d) = r else { return }
+        choose(d, from: "Tasterne på forsiden", feel: false)
+        if s.padShow == "down" { waitForFaceDown() } else { commit() }
+    }
+
+    /// Ciffer = let prik, færdig = tydelig, forkert = to hårde
+    func padFeel(_ r: SecretPad.Result) {
+        guard s.haptics else { return }
+        switch r {
+        case .digit: UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
+        case .done: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .wrong: UINotificationFeedbackGenerator().notificationOccurred(.error)
+        case .cleared: UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.7)
+        case .idle: break
+        }
+    }
+
+    /// Billetten lægges på plads, når skærmen vender mod bordet
+    private func waitForFaceDown() {
+        guard motion.isDeviceMotionAvailable else { commit(); return }
+        guard !motion.isDeviceMotionActive else { return }
+        motion.deviceMotionUpdateInterval = 0.1
+        motion.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
+            guard let z = m?.gravity.z, z > 0.75 else { return }
+            MainActor.assumeIsolated {
+                self?.motion.stopDeviceMotionUpdates()
+                self?.commit()
+            }
+        }
+    }
+
+    // MARK: Billetternes udseende
+
+    func keepDesign(_ d: PassDesign) {
+        s.keep(d)
+        commit()
+    }
+
+    func useDesign(_ id: String) {
+        s.designID = id
+        commit()
+    }
+
+    func deleteDesign(_ id: String) {
+        s.designs.removeAll { $0.id == id }
+        if s.designID == id { s.designID = s.designs.first?.id ?? "" }
+        PassImages.clean(keep: Set(s.designs.flatMap { [$0.logoImage, $0.thumb] }))
+        commit()
+    }
+
     // MARK: Falsk hjemmeskærm
 
     func perform() {
@@ -162,7 +225,9 @@ final class AppModel {
 
     func homeLaunch(_ rect: CGRect, _ values: [Int]) {
         var d = Draft()
-        if s.homeInput == "city" {
+        if s.homeInput == "off" {
+            // swipes bladrer bare
+        } else if s.homeInput == "city" {
             if let n = HomeSwipes.number(values), n <= s.cities.count { d.city = City.named(s.cities[n - 1]).name }
         } else {
             d.date = HomeSwipes.date(values)
@@ -249,7 +314,7 @@ final class AppModel {
         let p = preview
         let now = Int(Self.now)
         Task {
-            await r.publish(["walletStatus": ["city": p?.right.label ?? "", "date": p?.day.text ?? "", "at": now] as [String: Any]])
+            await r.publish(["walletStatus": ["city": p?.city.uppercased() ?? "", "date": p?.day.text ?? "", "at": now] as [String: Any]])
         }
     }
 }

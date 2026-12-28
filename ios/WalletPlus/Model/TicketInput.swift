@@ -95,3 +95,58 @@ enum HomeSwipes {
     private static func tens(_ v: Int) -> Int? { (1...12).contains(v) ? (v - 1) / 3 : nil }
     private static func ones(_ v: Int) -> Int { (1...9).contains(v) ? v : 0 }
 }
+
+/// Usynlige taster på forsidens sorte flade: 1-9, 0 i midten nederst, som telefonens blok. Ingen sider at bladre i.
+struct SecretPad: Equatable {
+    enum Result: Equatable { case digit, wrong, done(Draft), cleared, idle }
+    private(set) var digits = ""
+    private var last: Double = 0
+    /// Så lang en pause nulstiller en halv indtastning
+    static let pause: Double = 8
+
+    static func length(_ mode: String) -> Int { ["date": 4, "city": 2, "both": 6][mode] ?? 0 }
+
+    /// Feltet under fingeren. x og y er dele af fladen (0-1). 10 = slet, 11 = intet.
+    static func key(_ x: Double, _ y: Double) -> Int? {
+        guard (0..<1).contains(x), (0..<1).contains(y) else { return nil }
+        let i = Int(y * 4) * 3 + Int(x * 3)
+        return i < 9 ? i + 1 : [10, 0, 11][i - 9]
+    }
+
+    mutating func press(_ key: Int, mode: String, cities: [String], at now: Double) -> Result {
+        if now - last > SecretPad.pause { digits = "" }
+        last = now
+        let need = SecretPad.length(mode)
+        guard need > 0, key != 11 else { return .idle }
+        if key == 10 { digits = ""; return .cleared }
+        digits += String(key)
+        // en forkert dato mærkes med det samme, ikke først til sidst
+        guard SecretPad.possible(digits, mode: mode, cities: cities.count) else { digits = ""; return .wrong }
+        guard digits.count == need else { return .digit }
+        let n = digits.map { Int(String($0))! }
+        digits = ""
+        var out = Draft()
+        if mode != "date" { out.city = City.named(cities[n[0] * 10 + n[1] - 1]).name }
+        if mode != "city" { let k = need - 4; out.date = DayMonth(d: n[k] * 10 + n[k + 1], m: n[k + 2] * 10 + n[k + 3]) }
+        return .done(out)
+    }
+
+    /// Kan cifrene stadig blive til noget?
+    static func possible(_ t: String, mode: String, cities: Int) -> Bool {
+        var n = t.map { Int(String($0))! }
+        if mode != "date" {
+            if n.count >= 2 {
+                guard (1...max(1, cities)).contains(n[0] * 10 + n[1]), cities > 0 else { return false }
+            } else if let a = n.first, a * 10 > cities { return false }
+            n = Array(n.dropFirst(2))
+        }
+        if n.count >= 1, n[0] > 3 { return false }
+        if n.count >= 2, !(1...31).contains(n[0] * 10 + n[1]) { return false }
+        if n.count >= 3, n[2] > 1 { return false }
+        if n.count >= 4 {
+            let m = n[2] * 10 + n[3]
+            guard (1...12).contains(m), n[0] * 10 + n[1] <= Day.length(m, 2024) else { return false }
+        }
+        return true
+    }
+}

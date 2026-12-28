@@ -69,6 +69,50 @@ check(list.first?.id != "trick" && list.contains { $0.id == "trick" }, "billette
 check(old.info.contains { $0.label == "Købt" && $0.value == "20. maj 2026" }, "købt før rejsen \(old.info)")
 check(Tickets.clock(1445) == "00.05" && Tickets.clock(-60) == "23.00", "klokken")
 
+// fletteord og design
+check(PassDesign.fill("Til {by} ({BY}) {ukendt} {", ["by": "Århus"]) == "Til Århus (ÅRHUS) {ukendt} {", "fletteord")
+check(Day(y: 2026, m: 12, d: 28).weekday == 0 && Day(y: 1965, m: 8, d: 15).weekday == 6, "ugedag")
+s = Settings()
+for x in PassDesign.templates {
+    let q = Tickets.trick(p("rom 14/7 12a"), s, design: x, today: today)!
+    let all = [q.title, q.place, q.logo, q.qr, q.caption, q.note, q.header.value, q.header2?.value ?? "", q.left.label, q.left.value, q.right.value]
+        + (q.aux + q.secondary).flatMap { [$0.label, $0.value] }
+    check(!all.contains { $0.contains("{") }, "\(x.name): fletteord uden værdi \(all)")
+    check(q.qr.contains("Rom") && q.qr.contains("14. juli 2027") && q.city == "Rom" && q.seat == "12A", "\(x.name): koden")
+    for r in PassDesign.Row.allCases { check(x[r].count <= r.most, "\(x.name): for mange felter") }
+}
+check(Set(PassDesign.templates.map(\.id)).count == PassDesign.templates.count, "skabelon-id")
+let every = PassDesign.words.map { "{\($0.key)}" }.joined(separator: " ")
+var x = PassDesign(); x.note = every
+check(!Tickets.trick(p("rom"), s, design: x, today: today)!.note.contains("{"), "alle fletteord har en værdi")
+check(x.add(.aux) == nil && x.add(.header) == .header(1) && x.add(.header) == nil, "fuld række")
+check(x.move(.aux(0), by: 1) == .aux(1) && x.aux[1].label == "FLY" && x.move(.aux(3), by: 1) == .aux(3), "flyt")
+x.remove(.aux(1)); check(x.aux.map(\.label) == ["GATE", "AFGANG", "SÆDE"], "slet")
+x.set(.left, Field(label: "A", value: "B")); check(x.field(.left)?.value == "B" && x.field(.aux(9)) == nil, "ret felt")
+s.airline = "Gammel"; s.color = "#010203"
+check(s.design.logo == "Gammel" && s.design.bg == "#010203", "gamle indstillinger bliver til billetten")
+s.keep(x); s.keep(PassDesign()); s.keep(x)
+check(s.designs.count == 2 && s.design == x, "gem")
+check(Settings.decode(try! JSONEncoder().encode(s)) == s, "gemt og læst")
+let thin = Settings.decode(Data(#"{"designs":[{"id":"a","logo":"Hej","code":"fremtid"}],"designID":"a"}"#.utf8))
+check(thin.design.logo == "Hej" && thin.design.code == .qr && thin.design.aux.count == 4, "delvis billet")
+s = Settings()
+
+// usynlige taster
+func tap(_ t: String, _ mode: String, _ gap: Double = 0.4) -> SecretPad.Result {
+    var pad = SecretPad(), r = SecretPad.Result.idle
+    for (i, c) in t.enumerated() { r = pad.press(Int(String(c))!, mode: mode, cities: s.cities, at: 100 + Double(i) * gap) }
+    return r
+}
+for m in 1...12 { for d in 1...Day.length(m, 2024) {
+    check(tap(String(format: "%02d%02d", d, m), "date") == .done(Draft(date: DayMonth(d: d, m: m))), "taster \(d)/\(m)")
+} }
+check(tap("4", "date") == .wrong && tap("32", "date") == .wrong && tap("3102", "date") == .wrong && tap("1413", "date") == .wrong, "umulig dato")
+check(tap("02", "city") == .done(Draft(city: "Rom")) && tap("10", "city") == .done(Draft(city: "Reykjavik")) && tap("11", "city") == .wrong, "by")
+check(tap("021407", "both") == .done(Draft(city: "Rom", date: DayMonth(d: 14, m: 7))), "by og dato")
+check(tap("1407", "date", 9) != .done(Draft(date: DayMonth(d: 14, m: 7))) && tap("1", "off") == .idle, "pause og fra")
+check(SecretPad.key(0.1, 0.1) == 1 && SecretPad.key(0.9, 0.6) == 9 && SecretPad.key(0.5, 0.9) == 0 && SecretPad.key(0.1, 0.9) == 10, "felter")
+
 // indstillinger: manglende og ukendte felter
 let partial = Settings.decode(Data(#"{"room":"test","ukendt":1}"#.utf8))
 check(partial.room == "test" && partial.airline == Settings().airline, "delvis JSON")
