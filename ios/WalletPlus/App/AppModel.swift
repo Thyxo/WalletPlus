@@ -32,7 +32,6 @@ final class AppModel {
     var lastInput = ""
 
     let home = FakeHome()
-    let testing: Bool
     @ObservationIgnored private var relay: RelayClient?
     @ObservationIgnored private var seen: [String: Double]
     @ObservationIgnored private var armedAt: Double
@@ -40,16 +39,14 @@ final class AppModel {
     @ObservationIgnored private let store: UserDefaults
 
     init() {
-        testing = CommandLine.arguments.contains("-uitest")
-        let store: UserDefaults = testing ? (UserDefaults(suiteName: "uitest") ?? .standard) : .standard
-        if testing { store.removePersistentDomain(forName: "uitest") }
+        let store = UserDefaults.standard
         self.store = store
         s = store.data(forKey: Settings.key).map(Settings.decode) ?? Settings()
         draft = store.data(forKey: "walletplus.draft").flatMap { try? JSONDecoder().decode(Draft.self, from: $0) } ?? Draft()
         seen = store.dictionary(forKey: "walletplus.seen") as? [String: Double] ?? [:]
         armedAt = store.double(forKey: "walletplus.armedAt")
         if armedAt == 0 { armedAt = Self.now; store.set(armedAt, forKey: "walletplus.armedAt") }
-        if !testing { cardImage = UIImage(contentsOfFile: Self.cardFile.path) }
+        cardImage = UIImage(contentsOfFile: Self.cardFile.path)
         rebuild()
         commit()
     }
@@ -73,7 +70,6 @@ final class AppModel {
     func start() {
         guard !started else { return }
         started = true
-        if testing { return }
         if s.homeOnStart, home.ready { perform() }
         connectRelay()
     }
@@ -213,7 +209,7 @@ final class AppModel {
     func connectRelay() {
         relay?.stop()
         relay = nil
-        guard !testing, RelayClient.clean(s.room).count >= 3 else { relayStatus = "off"; return }
+        guard RelayClient.clean(s.room).count >= 3 else { relayStatus = "off"; return }
         let r = RelayClient(room: s.room, onState: { [weak self] st in self?.relayState(st) },
                             onStatus: { [weak self] st in self?.relayStatus = st })
         relay = r

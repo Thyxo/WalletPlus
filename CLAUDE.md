@@ -8,7 +8,7 @@ Basis og fælles regler: https://github.com/Thyxo/Thyxo (guides/magi.md og guide
 
 - `cd ios && xcodegen generate`. Test: `swiftc ios/WalletPlus/Model/*.swift ios/Tests/main.swift -o /tmp/t && /tmp/t`.
 - `.github/workflows/ios.yml` (kun `main`): IPA → Release → `sidestore/apps.json`. **Hent `main` før du pusher.** Hæv `MARKETING_VERSION` ved større ændringer.
-- `.github/workflows/skaerme.yml` (`claude/**`): går hele flowet igennem i simulatoren (`ios/UITests`) og gemmer skærmbilleder som artifact `skaerme`. Brug dem til at sammenligne med den ægte app.
+- Ingen skærmbilleder eller UI-tests på GitHub: ejeren tjekker udseendet på telefonen. Hold builds hurtige.
 
 ## Arkitektur
 

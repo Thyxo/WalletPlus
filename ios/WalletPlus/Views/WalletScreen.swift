@@ -102,7 +102,7 @@ struct WalletScreen: View {
             Button("Forhåndsgodkendte betalinger", systemImage: Sym.preauth) { app.open(.preauth) }
         }
         Section {
-            Button { FaceGate.run(app.s.faceID && !app.testing) { app.open(.autofill) } } label: {
+            Button { FaceGate.run(app.s.faceID) { app.open(.autofill) } } label: {
                 Text("Autoudfyld"); Text("2 kort"); Image(systemName: Sym.autofill)
             }
             Button { app.open(.expired) } label: {

@@ -43,27 +43,3 @@ targets:
         SWIFT_STRICT_CONCURRENCY: minimal
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_STYLE: Manual
-  UITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources: [UITests]
-    dependencies:
-      - target: WalletPlus
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: dk.thyxo.walletplus.uitests
-        GENERATE_INFOPLIST_FILE: YES
-schemes:
-  WalletPlus:
-    build:
-      targets:
-        WalletPlus: all
-    archive:
-      config: Release
-  Skaerme:
-    build:
-      targets:
-        WalletPlus: all
-        UITests: [test]
-    test:
-      targets: [UITests]
