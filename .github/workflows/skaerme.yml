@@ -50,7 +50,7 @@ jobs:
           echo "$RT"
           ID=$(xcrun simctl create Wallet com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro "$RT")
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcrun simctl status_bar "$ID" override --time 18.01 --batteryLevel 61 --batteryState discharging --cellularBars 3
+          xcrun simctl status_bar "$ID" override --time 18:01 --batteryLevel 61 --batteryState discharging --cellularBars 3 || true
           cd ios
           set +e
           xcodebuild test-without-building -project WalletPlus.xcodeproj -scheme Skaerme -destination "id=$ID" \
