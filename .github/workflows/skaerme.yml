@@ -33,14 +33,18 @@ jobs:
           swiftc -swift-version 5 -o /tmp/quicktest ios/WalletPlus/Model/*.swift ios/Tests/main.swift
           /tmp/quicktest
       - name: XcodeGen
+        if: always()
         run: brew install xcodegen && cd ios && xcodegen generate
       - name: Byg til simulator
+        id: byg
+        if: always()
         run: |
           cd ios && mkdir -p build
           xcodebuild build-for-testing -project WalletPlus.xcodeproj -scheme Skaerme -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
             > build/xcodebuild.log 2>&1 || { grep -A4 "error:" build/xcodebuild.log | head -150; exit 1; }
       - name: Kør flowet på en iPhone 15 Pro
+        if: always() && steps.byg.outcome == 'success'
         run: |
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')])[-1]['identifier'])")
           echo "$RT"

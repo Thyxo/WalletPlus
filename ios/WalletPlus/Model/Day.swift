@@ -47,7 +47,9 @@ struct Day: Codable, Hashable, Comparable {
 
 /// En dato som tilskueren siger den: året kan mangle
 struct DayMonth: Codable, Hashable {
-    var d: Int, m: Int, y: Int?
+    var d: Int
+    var m: Int
+    var y: Int? = nil
 
     /// "next" = næste gang datoen kommer, "past" = sidste gang den var
     func resolve(today: Day, past: Bool) -> Day? {
