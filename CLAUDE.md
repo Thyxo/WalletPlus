@@ -29,4 +29,5 @@ Basis og fælles regler: https://github.com/Thyxo/Thyxo (guides/magi.md og guide
 - **Ingen ægte data i repoet** (det er offentligt): ingen rigtige kort, navne, billetter eller firmalogoer. Ejerens eget kort hentes på telefonen.
 - Appen må aldrig spørge efter kortoplysninger ("Debet- eller kreditkort" indlæser bare), og QR-koden er kun tekst, aldrig et rigtigt boardingkort-format.
 - Forsiden med en aktiv billet er ikke med i ejerens video. Placeringen er et skøn, til der er et screenshot.
+- App-ikonet er ejerens (28-12-2026), skåret til fuld firkant uden runde hjørner og kant, for dem laver iOS selv. Ændr det ikke uden at blive bedt om det.
 - Falsk hjemmeskærm: hold filformatet ens med de andre apps (`fakehome-setup`).
